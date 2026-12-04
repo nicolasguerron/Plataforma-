@@ -400,39 +400,52 @@
       Don Jorge, de 70 años, llega acompañado de su hijo. Está inquieto, se toca el bajo vientre y camina de un lado a otro.</p>
       <p class="sim-vitales">Signos vitales de triage: PA 162/94 mmHg · FC 98 lpm · FR 18 rpm · T 36,7 °C · SatO2 96 % al aire ambiente.</p>`);
     sim.msg("paciente", "Doctor, no puedo orinar. Tengo muchas ganas, pero no me sale nada. Me duele mucho aquí abajo.");
-    sim.msg("tutor", "Haz la anamnesis. Pregúntale al paciente lo que consideres necesario. Cuando termines, presiona <strong>Pasar al examen físico</strong>.");
+    sim.msg("tutor", "Haz la anamnesis de la <strong>enfermedad actual</strong>: pregúntale al paciente lo que consideres necesario sobre lo que le pasa. Cuando termines, presiona <strong>Pasar a los antecedentes</strong>.");
+
+    const preguntaAnamnesis = (texto) => {
+      const t = sim.normalizar(texto);
+      E.nPreguntas++;
+      if (E.pendiente === "paraclinicos") {
+        E.pendiente = null;
+        recordarParaclinicos(" Continúa con la anamnesis.");
+      } else if (RE.diagnostico.test(t)) {
+        reglaDiagnostico();
+      } else if (RE.urologia.test(t) && !RE.urologiaPasado.test(t)) {
+        reglaUrologia();
+      } else if (RE.paraclinicos.test(t)) {
+        reglaParaclinicos();
+      } else if (RE.accion.test(t)) {
+        sim.msg("tutor", "Antes de decidir la conducta, completa la anamnesis, los antecedentes y el examen físico. Escribirás tu plan en la etapa de análisis y plan.");
+      } else if (!responderPaciente(texto)) {
+        noReconocido(t);
+      }
+      if (E.nPreguntas > 15 && !E.interrumpio) {
+        E.interrumpio = true;
+        sim.msg("paciente", "Doctor, ¿me puede ayudar ya? No aguanto el dolor.");
+      }
+    };
 
     await sim.chat({
       placeholder: "Tu pregunta al paciente…",
-      botones: [{ texto: "Pasar al examen físico →" }],
-      alEnviar: (texto) => {
-        const t = sim.normalizar(texto);
-        E.nPreguntas++;
-        if (E.pendiente === "paraclinicos") {
-          E.pendiente = null;
-          recordarParaclinicos(" Continúa con la anamnesis.");
-        } else if (RE.diagnostico.test(t)) {
-          reglaDiagnostico();
-        } else if (RE.urologia.test(t) && !RE.urologiaPasado.test(t)) {
-          reglaUrologia();
-        } else if (RE.paraclinicos.test(t)) {
-          reglaParaclinicos();
-        } else if (RE.accion.test(t)) {
-          sim.msg("tutor", "Antes de decidir la conducta, completa la anamnesis y el examen físico. Escribirás tu plan en la etapa 3.");
-        } else if (!responderPaciente(texto)) {
-          noReconocido(t);
-        }
-        if (E.nPreguntas > 15 && !E.interrumpio) {
-          E.interrumpio = true;
-          sim.msg("paciente", "Doctor, ¿me puede ayudar ya? No aguanto el dolor.");
-        }
-      }
+      botones: [{ texto: "Pasar a los antecedentes →" }],
+      alEnviar: preguntaAnamnesis
     });
 
-    // 1.7 Cierre de la anamnesis
-    sim.msg("tutor", "Antes de examinar, escribe un resumen de la anamnesis, tus 3 principales hipótesis diagnósticas y los datos que apoyan o descartan cada una.");
+    /* =================================================================
+       2. ANTECEDENTES
+       ================================================================= */
+    sim.etapa(1);
+    sim.msg("tutor", "Ahora pregunta por los <strong>antecedentes</strong> del paciente: personales, farmacológicos, quirúrgicos, urológicos y familiares, entre otros. Cuando termines, presiona <strong>Pasar al examen físico</strong>.");
+    await sim.chat({
+      placeholder: "Tu pregunta al paciente…",
+      botones: [{ texto: "Pasar al examen físico →" }],
+      alEnviar: preguntaAnamnesis
+    });
+
+    // 1.7 Cierre de la anamnesis y los antecedentes
+    sim.msg("tutor", "Antes de examinar, escribe un resumen de la anamnesis y los antecedentes, tus 3 principales hipótesis diagnósticas y los datos que apoyan o descartan cada una.");
     await sim.formulario([
-      { id: "resumen", etiqueta: "Resumen de la anamnesis (3 o 4 líneas)", filas: 4 },
+      { id: "resumen", etiqueta: "Resumen de la anamnesis y los antecedentes (3 o 4 líneas)", filas: 4 },
       { id: "hipotesis", etiqueta: "Tus 3 principales hipótesis, en orden de probabilidad", filas: 3, placeholder: "1.\n2.\n3." },
       { id: "datos", etiqueta: "Datos de la historia que apoyan o descartan cada hipótesis", filas: 4 }
     ], "Enviar");
@@ -445,14 +458,14 @@
       return fila(estado, `<strong>${item.texto}</strong><br><small>Te faltó preguntar por ${faltan.map((id) => item.subs[id]).join(", ")}. ${item.porque}</small>`);
     });
     E.anamnesisCompletos = filasAnamnesis.filter((f) => f.includes("sim-ok")).length;
-    sim.msg("tutor", `<p><strong>Retroalimentación de la anamnesis</strong></p>${checklist(filasAnamnesis)}
+    sim.msg("tutor", `<p><strong>Retroalimentación de la anamnesis y los antecedentes</strong></p>${checklist(filasAnamnesis)}
       <p><strong>Mensajes clave</strong></p>${ul(MENSAJES_ANAMNESIS)}`);
     await sim.botones([{ texto: "Continuar al examen físico →" }]);
 
     /* =================================================================
-       2. EXAMEN FÍSICO
+       3. EXAMEN FÍSICO
        ================================================================= */
-    sim.etapa(1);
+    sim.etapa(2);
     sim.msg("tutor", "Ahora examina al paciente. Dime qué vas a evaluar.");
 
     const entregar = (ids) => {
@@ -535,9 +548,9 @@
     sim.msg("tutor", "En este momento <strong>no hay paraclínicos ni imágenes disponibles</strong>. Vas a decidir solo con los datos clínicos que tienes.<br>Escribe tu <strong>análisis</strong> y tu <strong>plan en forma de órdenes médicas</strong>.");
 
     /* =================================================================
-       3. ANÁLISIS Y PLAN
+       4. ANÁLISIS Y PLAN (incluye la sonda vesical y la punción suprapúbica)
        ================================================================= */
-    sim.etapa(2);
+    sim.etapa(3);
     let { analisis, plan } = await sim.formulario([
       { id: "analisis", etiqueta: "Análisis", filas: 5 },
       { id: "plan", etiqueta: "Plan (órdenes médicas)", filas: 5, placeholder: "1.\n2.\n3." }
@@ -587,7 +600,7 @@
         : fila("no", "<strong>No indicaste el paso de sonda vesical.</strong><br><small>Es la prioridad: el paciente está en retención y tiene dolor.</small>"),
       E.plan.especifica
         ? fila("ok", "<strong>Especificaste el tipo, el calibre y las vías de la sonda.</strong>")
-        : fila(algoDeSonda ? "parcial" : "no", "<strong>Especifica el tipo, el calibre y las vías de la sonda.</strong><br><small>Lo trabajaremos en la siguiente etapa.</small>"),
+        : fila(algoDeSonda ? "parcial" : "no", "<strong>Especifica el tipo, el calibre y las vías de la sonda.</strong><br><small>Lo trabajaremos a continuación.</small>"),
       E.plan.paraclinicos
         ? fila("no", "<strong>Tu plan incluye paraclínicos o imágenes.</strong><br><small>Ninguno cambia la conducta inicial: primero se drena la vejiga.</small>")
         : E.plan.primeraConParaclinicos
@@ -616,9 +629,9 @@
     await sim.botones([{ texto: "Continuar →" }]);
 
     /* =================================================================
-       4. PASO DE LA SONDA VESICAL
+       4a. PLAN: PASO DE LA SONDA VESICAL
        ================================================================= */
-    sim.etapa(3);
+    sim.msg("sistema", "<strong>Ejecución del plan:</strong> paso de la sonda vesical.");
     const orientacionSonda = `${ul([
       "<strong>Sonda Nelatón:</strong> recta, sin balón. Sirve para el <strong>cateterismo intermitente</strong>: se pasa, se evacúa la vejiga y se retira.",
       "<strong>Sonda Foley:</strong> tiene un <strong>balón</strong> que la mantiene dentro de la vejiga. Queda a permanencia. <strong>2 vías:</strong> una para el drenaje y otra para inflar el balón. <strong>3 vías:</strong> agrega una vía de irrigación; se usa cuando hay hematuria con coágulos.",
@@ -688,9 +701,8 @@
     sim.msg("tutor", "Con una técnica adecuada, un segundo intento <strong>tampoco logra pasar la sonda</strong>. El paciente sigue con dolor y el globo vesical persiste. ¿Qué haces ahora?");
 
     /* =================================================================
-       5. PUNCIÓN SUPRAPÚBICA
+       4b. PLAN: PUNCIÓN SUPRAPÚBICA
        ================================================================= */
-    sim.etapa(4);
     const opcionesPuncion = [
       { texto: "Intentarlo de nuevo con más fuerza", valor: "forzar" },
       { texto: "Esperar a que orine de forma espontánea", valor: "esperar" },
@@ -736,9 +748,9 @@
     await sim.botones([{ texto: "Ver cierre del caso →" }]);
 
     /* =================================================================
-       6. CIERRE Y RETROALIMENTACIÓN FINAL
+       5. CIERRE Y RETROALIMENTACIÓN FINAL
        ================================================================= */
-    sim.etapa(5);
+    sim.etapa(4);
     const fortalezas = [];
     const mejoras = [];
     const completo = (i) => Object.keys(CHECK_ANAMNESIS[i].subs).every((id) => E.marcas.has(id));
@@ -765,7 +777,7 @@
     if (E.urologiaAntes) mejoras.push("Propusiste llamar a urología o remitir antes de evacuar la vejiga. Sin un urólogo cercano, el drenaje es tu responsabilidad.");
     if (E.sondaCorrecta === false) mejoras.push("Repasa la elección de la sonda: sin hematuria, Foley de 2 vías y 16–18 Fr.");
     if (E.tecnicaPrimera === false) mejoras.push("Cuando la sonda no pasa, revisa la técnica y nunca la fuerces ni infles el balón sin ver salir orina.");
-    if (E.nPreguntas > 15) mejoras.push(`Hiciste ${E.nPreguntas} preguntas en la anamnesis. En urgencias debe ser dirigida y rápida: el paciente tenía dolor.`);
+    if (E.nPreguntas > 15) mejoras.push(`Hiciste ${E.nPreguntas} preguntas en la anamnesis y los antecedentes. En urgencias deben ser dirigidos y rápida: el paciente tenía dolor.`);
     if (!fortalezas.length) fortalezas.push("Completaste todas las etapas del caso y tomaste decisiones en cada una.");
     if (!mejoras.length) mejoras.push("¡Excelente trabajo! Sigue practicando con otros casos para afianzar tu enfoque.");
 
@@ -792,7 +804,7 @@
   window.CASOS["retencion-urinaria"] = {
     titulo: "Paciente que no puede orinar",
     autor: "Caso elaborado por Nicolás Guerrón Morales · Urología, Universidad del Valle / HUV",
-    etapas: ["Anamnesis", "Examen físico", "Análisis y plan", "Sonda vesical", "Punción suprapúbica", "Cierre"],
+    etapas: ["Anamnesis", "Antecedentes", "Examen físico", "Análisis y plan", "Cierre"],
     iniciar
   };
 })();

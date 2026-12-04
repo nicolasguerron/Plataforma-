@@ -14,16 +14,19 @@ redondeados y paleta azul marino, vino, bronce y gris.
 
 Cada sección de la página de inicio ocupa una pantalla completa. Cada módulo incluye
 escenario clínico, objetivos de aprendizaje, preguntas orientadoras, ruta de trabajo
-con lista de verificación, recursos y un espacio de notas. El progreso y las notas se
+con lista de verificación, recursos y un espacio de notas (salvo Retención urinaria,
+que tiene un caso interactivo). El progreso y las notas se
 guardan en el navegador de cada estudiante.
 
 ## Casos interactivos
 
 El módulo de **Retención urinaria** incluye un caso interactivo (sin inteligencia
-artificial) que recorre 6 etapas: anamnesis, examen físico, análisis y plan, sonda
-vesical, punción suprapúbica y cierre.
+artificial) que recorre 5 etapas: anamnesis, antecedentes, examen físico, análisis y
+plan (que incluye el paso de la sonda vesical y la punción suprapúbica) y cierre.
+Este módulo no muestra objetivos, preguntas orientadoras ni ruta de trabajo: el caso
+interactivo los reemplaza.
 
-- En la anamnesis y el examen físico el estudiante escribe preguntas abiertas. El
+- En la anamnesis, los antecedentes y el examen físico el estudiante escribe preguntas abiertas. El
   paciente las reconoce por **palabras clave** y responde según el caso.
 - Las decisiones se toman con opciones y formularios, y cada etapa termina con
   retroalimentación (✅ / 🟡 / ❌) y mensajes clave.
@@ -69,3 +72,8 @@ recursos: [
 elementos `<figure class="slide">` dentro de `<div class="carousel">` en `index.html`.
 Para una foto muy panorámica, agregue la clase `completa` y la variable `--foto`
 (vea la foto 4 como ejemplo) para mostrarla sin recortes.
+
+## Créditos
+
+Plataforma desarrollada por Nicolás Guerrón, Médico Residente de Urología, con apoyo
+de inteligencia artificial.

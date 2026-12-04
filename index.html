@@ -423,7 +423,7 @@
   <footer>
     <div class="wrap">
       <span><strong>Universidad del Valle</strong> · Urología · Aprendizaje Basado en Problemas</span>
-      <span>Contenido académico. No sustituye el juicio clínico ni las guías vigentes.</span>
+      <span class="credito">Plataforma desarrollada por <strong>Nicolás Guerrón</strong>, Médico Residente de Urología, con apoyo de inteligencia artificial.</span>
     </div>
   </footer>
 
@@ -481,21 +481,10 @@ const MODULOS = [
     id: "retencion-urinaria",
     titulo: "Retención urinaria",
     caso: "retencion-urinaria",   // caso interactivo en assets/casos/retencion-urinaria.js
+    ruta: false,                  // sin objetivos, preguntas ni ruta de trabajo
     escenario: [
       "Servicio de urgencias, 2:00 a. m. Don Jorge, de 70 años, llega acompañado de su hijo. Está inquieto, se toca el bajo vientre y camina de un lado a otro.",
       "“Doctor, no puedo orinar. Tengo muchas ganas, pero no me sale nada. Me duele mucho aquí abajo.”"
-    ],
-    objetivos: [
-      "Hacer una anamnesis dirigida a las causas de retención urinaria: obstrucción prostática, estrechez uretral, causa neurogénica y medicamentos.",
-      "Identificar el globo vesical y examinar de forma activa el pene en busca de fimosis, liquen escleroso y meato puntiforme.",
-      "Priorizar el drenaje de la vejiga sin condicionar la conducta a paraclínicos.",
-      "Elegir el tipo, el calibre y las vías de la sonda vesical.",
-      "Resolver la sonda que no pasa: revisar la técnica y, si falla, plantear la punción suprapúbica evacuadora."
-    ],
-    preguntas: [
-      "¿Qué antecedentes debes buscar de forma dirigida en un paciente con retención urinaria?",
-      "¿Por qué los paraclínicos no cambian la conducta inicial?",
-      "¿Qué haces si la sonda vesical no pasa?"
     ]
   },
   {
@@ -697,7 +686,7 @@ function renderGrid() {
     <a class="module-card" href="#/modulo/${m.id}" style="--c:${color(i)}">
       <span class="module-top"><span class="module-num">${i + 1}</span><span class="arrow" aria-hidden="true">→</span></span>
       <h3>${esc(m.titulo)}</h3>
-      <span class="done" style="width:${pct(m.id)}%" aria-hidden="true"></span>
+      ${m.ruta !== false ? `<span class="done" style="width:${pct(m.id)}%" aria-hidden="true"></span>` : ""}
     </a>`).join("");
 }
 
@@ -711,6 +700,7 @@ function renderModule(id) {
   const done = new Set(getSteps(m.id));
   const recursos = [...(m.recursos || []), ...RECURSOS_GENERALES];
   const caso = m.caso && window.CASOS ? window.CASOS[m.caso] : null;
+  const conRuta = m.ruta !== false;   // ruta de trabajo y medidor de progreso
 
   moduleView.style.setProperty("--c", color(i));
   moduleView.innerHTML = `
@@ -719,10 +709,10 @@ function renderModule(id) {
         <nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a> / <a href="#modulos">Módulos</a> / ${esc(m.titulo)}</nav>
         <span class="tag">Módulo ${i + 1}</span>
         <h1>${esc(m.titulo)}</h1>
-        <div class="meter">
+        ${conRuta ? `<div class="meter">
           <div class="meter-label"><span>Tu progreso</span><span id="pctLabel">${pct(m.id)}%</span></div>
           <div class="meter-track"><span id="pctBar" style="width:${pct(m.id)}%"></span></div>
-        </div>
+        </div>` : ""}
       </div>
     </div>
 
@@ -730,9 +720,9 @@ function renderModule(id) {
       <nav class="toc" aria-label="Secciones del módulo">
         <a href="#/modulo/${m.id}" data-target="escenario">Escenario</a>
         ${caso ? `<a href="#/modulo/${m.id}" data-target="caso">Caso interactivo</a>` : ""}
-        <a href="#/modulo/${m.id}" data-target="objetivos">Objetivos</a>
-        <a href="#/modulo/${m.id}" data-target="preguntas">Preguntas</a>
-        <a href="#/modulo/${m.id}" data-target="ruta">Ruta de trabajo</a>
+        ${m.objetivos ? `<a href="#/modulo/${m.id}" data-target="objetivos">Objetivos</a>` : ""}
+        ${m.preguntas ? `<a href="#/modulo/${m.id}" data-target="preguntas">Preguntas</a>` : ""}
+        ${conRuta ? `<a href="#/modulo/${m.id}" data-target="ruta">Ruta de trabajo</a>` : ""}
         <a href="#/modulo/${m.id}" data-target="recursos">Recursos</a>
         <a href="#/modulo/${m.id}" data-target="notas">Notas</a>
       </nav>
@@ -750,16 +740,19 @@ function renderModule(id) {
           <div class="sim" id="simulador"></div>
         </section>` : ""}
 
+        ${m.objetivos ? `
         <section class="panel" id="objetivos">
           <h2>Objetivos de aprendizaje</h2>
           <ol class="list">${m.objetivos.map((o) => `<li>${esc(o)}</li>`).join("")}</ol>
-        </section>
+        </section>` : ""}
 
+        ${m.preguntas ? `
         <section class="panel" id="preguntas">
           <h2>Preguntas orientadoras</h2>
           <ul class="list">${m.preguntas.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>
-        </section>
+        </section>` : ""}
 
+        ${conRuta ? `
         <section class="panel" id="ruta">
           <h2>Ruta de trabajo</h2>
           <p class="hint" style="margin:0 0 14px">Marca cada paso a medida que lo completes con tu grupo.</p>
@@ -770,7 +763,7 @@ function renderModule(id) {
                 <div><strong>${k + 1}. ${esc(p.t)}</strong><small>${esc(p.d)}</small></div>
               </label></li>`).join("")}
           </ul>
-        </section>
+        </section>` : ""}
 
         <section class="panel" id="recursos">
           <h2>Recursos</h2>
